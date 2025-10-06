@@ -4,39 +4,39 @@ metadata:
   name: my-mirror-maker-2
   namespace: target
 spec:
-  version: 3.9.0
+  version: 3.0.0
   replicas: 1
   connectCluster: "cluster-b" # Must be the target custer
   clusters:
     - alias: "cluster-a" # Source cluster
-      bootstrapServers: cluster-a-kafka-bootstrap-source.apps.<cluster-name>.<domain>:443
+      bootstrapServers: cluster-a-kafka-bootstrap-source.apps.ocp4-mng.example.com:443
       tls:
         trustedCertificates:
-          - secretName: cluster-a-cluster-ca-cert
-            pattern: "*.crt"
+        - certificate: ca.crt
+          secretName: cluster-a-cluster-ca-cert
       authentication:
-        type: tls
-        certificateAndKey:
-          secretName: cluster-a-user
-          certificate: user.crt
-          key: user.key
+          type: tls
+          certificateAndKey:
+            secretName: cluster-a-user
+            certificate: user.crt
+            key: user.key
     - alias: "cluster-b" # Target cluster
-      bootstrapServers: cluster-b-kafka-bootstrap-target.apps.<cluster-name>.<domain>:443
+      bootstrapServers: cluster-b-kafka-bootstrap-target.apps.ocp4.example.com:443
       tls:
-        trustedCertificates:
-          - secretName: cluster-b-cluster-ca-cert
-            pattern: "*.crt"
+         trustedCertificates:
+         - certificate: ca.crt
+           secretName: cluster-b-cluster-ca-cert
       authentication:
-        type: tls
-        certificateAndKey:
-          secretName: cluster-b-user
-          certificate: user.crt
-          key: user.key
+            type: tls
+            certificateAndKey:
+               secretName: cluster-b-user
+               certificate: user.crt
+               key: user.key
       config:
-        # -1 means it will use the default replication factor configured in the broker
-        config.storage.replication.factor: -1
-        offset.storage.replication.factor: -1
-        status.storage.replication.factor: -1
+           # -1 means it will use the default replication factor configured in the broker
+           config.storage.replication.factor: -1
+           offset.storage.replication.factor: -1
+           status.storage.replication.factor: -1
   mirrors:
     - sourceCluster: "cluster-a"
       targetCluster: "cluster-b"
@@ -49,6 +49,7 @@ spec:
           sync.topic.acls.enabled: "false"
           refresh.topics.interval.seconds: 600
           offset.lag.max: 100
+          replication.policy.class: "org.apache.kafka.connect.mirror.IdentityReplicationPolicy"
       checkpointConnector:
         tasksMax: 1
         config:
@@ -58,5 +59,6 @@ spec:
           emit.checkpoints.interval.seconds: 60
           sync.group.offsets.interval.seconds: 60
           refresh.groups.interval.seconds: 600
+          replication.policy.class: "org.apache.kafka.connect.mirror.IdentityReplicationPolicy"                  
       topicsPattern: ".*"
       groupsPattern: ".*"

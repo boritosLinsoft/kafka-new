@@ -1,0 +1,69 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+   name: kafka-ui
+   labels:
+      app: kafka-ui
+spec:
+   replicas: 1
+   selector:
+      matchLabels:
+         app: kafka-ui
+   template:
+      metadata:
+        labels:
+          app: kafka-ui
+      spec:
+        containers:
+          - name: kafka-ui
+            image: quay.io/riadlinsoft/kafka-ui
+            volumeMounts:
+            - name: kafka-ui-tls
+              mountPath: /tls
+              readOnly: true
+            ports:
+             - containerPort: 8080
+            env:  
+             - name: KAFKA_CLUSTERS_0_NAME
+               value: "cluster-b"
+             - name: KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS
+               value: "cluster-b-kafka-bootstrap.target.svc:9093"
+             - name: KAFKA_CLUSTERS_0_PROPERTIES_SECURITY_PROTOCOL
+               value: "SSL"
+             - name: KAFKA_CLUSTERS_0_PROPERTIES_SSL_TRUSTSTORE_LOCATION
+               value: /etc/kafka-secrets/ca.p12
+             - name: KAFKA_CLUSTERS_0_PROPERTIES_SSL_TRUSTSTORE_PASSWORD
+               valueFrom:
+                  secretKeyRef:
+                     name: cluster-b-cluster-ca-cert
+                     key: ca.password
+             - name: KAFKA_CLUSTERS_0_PROPERTIES_SSL_KEYSTORE_LOCATION
+               value: /etc/kafka-secrets/user.p12
+             - name: KAFKA_CLUSTERS_0_PROPERTIES_SSL_KEYSTORE_PASSWORD
+               valueFrom:
+                  secretKeyRef:
+                      name: cluster-b-user
+                      key: user.password
+            volumeMounts:
+                - name: kafka-secrets
+                  mountPath: /etc/kafka-secrets
+                  readOnly: true
+        volumes:
+          - name: kafka-secrets
+            projected:
+              sources:
+               - secret:
+                   name: cluster-b-cluster-ca-cert
+                   items:
+                   - key: ca.p12
+                     path: ca.p12
+                   - key: ca.password
+                     path: ca.password
+               - secret:
+                       name: cluster-b-user                      
+                       items:
+                       - key: user.p12
+                         path: user.p12
+                       - key: user.password
+                         path: user.password
+
